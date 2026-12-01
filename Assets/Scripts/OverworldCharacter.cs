@@ -18,13 +18,16 @@ public class OverworldCharacter : MonoBehaviour
 
     private void OnMouseDown()
     {
-        CharacterManager.interactionsLeft -= 1;
-        if (CharacterManager.interactionsLeft < 0)
+        if (OverworldManager.currentGameState == OverworldManager.GameState.OVERVIEW)
         {
-            SceneManager.LoadScene("EndOfSim");
-            CharacterManager.ClearIndex();
+            CharacterManager.interactionsLeft -= 1;
+            if (CharacterManager.interactionsLeft < 0)
+            {
+                SceneManager.LoadScene("EndOfSim");
+            }
+            OverworldManager.currentTalkID = mID;
+            OverworldManager.currentGameState = OverworldManager.GameState.PLAYERRESPOND;
+            GameObject.Find("Dialogue").GetComponent<DialogueManager>().StartDialogue();
         }
-        OverworldManager.currentTalkID = mID;
-        GameObject.Find("Dialogue").GetComponent<DialogueManager>().StartDialogue();
     }
 }
