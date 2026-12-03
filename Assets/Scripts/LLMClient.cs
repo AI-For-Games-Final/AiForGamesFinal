@@ -29,6 +29,7 @@ class ChatRequest
 
 [Serializable] class ChatChoice { public ChatMessage message; }
 [Serializable] class ChatResponse { public List<ChatChoice> choices; }
+[Serializable] class SimpleResponse { public string message; }
 [Serializable] class ErrorInfo { public string message; }
 [Serializable] class ErrorBody { public ErrorInfo error; }
 [Serializable] class ModelInfo { public string id; }
@@ -48,8 +49,8 @@ public class LLMClient : MonoBehaviour
     [SerializeField] int _maxAttempts = 3;
     [Tooltip("Wait before retrying; grows each attempt (2s, 4s, ...).")]
     [SerializeField] float _retryDelaySeconds = 2f;
-    [SerializeField] bool _logModelsOnStart = false;
     [Tooltip("See available models in console")]
+    [SerializeField] bool _logModelsOnStart = false;
 
     string Url(string path) => _baseUrl.TrimEnd('/') + path;
 
@@ -101,24 +102,40 @@ public class LLMClient : MonoBehaviour
                     error = ExtractError(req);
                     // Busy server (429/503) or a timeout is worth retrying
                     retryable = req.responseCode == 429 || req.responseCode == 503 || req.responseCode == 0
-                        || error.Contains("busy") || error.Contains("\"429\"");
+                    || error.Contains("busy") || error.Contains("\"429\"");
                     error = $"HTTP {req.responseCode}: {error}";
                 }
             }
 
             if (responseText != null)
             {
-                ChatResponse resp = null;
-                try { resp = JsonUtility.FromJson<ChatResponse>(responseText); }
-                catch (Exception e) { onError?.Invoke("Couldn't parse response: " + e.Message); yield break; }
+                string reply = null;
 
-                if (resp?.choices == null || resp.choices.Count == 0 || resp.choices[0].message == null)
+                try
                 {
-                    onError?.Invoke("Response had no choices: " + responseText);
+                    var simple = JsonUtility.FromJson<SimpleResponse>(responseText);
+                    if (!string.IsNullOrEmpty(simple?.message)) reply = simple.message;
+                }
+                catch { }
+
+                if (reply == null)
+                {
+                    try
+                    {
+                        var resp = JsonUtility.FromJson<ChatResponse>(responseText);
+                        if (resp?.choices != null && resp.choices.Count > 0)
+                            reply = resp.choices[0].message?.content;
+                    }
+                    catch { }
+                }
+
+                if (string.IsNullOrEmpty(reply))
+                {
+                    onError?.Invoke("Couldn't read reply: " + responseText);
                     yield break;
                 }
 
-                onSuccess?.Invoke(resp.choices[0].message.content.Trim());
+                onSuccess?.Invoke(reply.Trim());
                 yield break;
             }
 
@@ -151,7 +168,7 @@ public class LLMClient : MonoBehaviour
             var names = new List<string>();
             if (list?.data != null)
                 foreach (var m in list.data) names.Add(m.id);
-            Debug.Log("[LLMClient] Available models: " + string.Join(", ", names));
+                Debug.Log("[LLMClient] Available models: " + string.Join(", ", names));
         }
     }
 
