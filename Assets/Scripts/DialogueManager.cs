@@ -108,7 +108,6 @@ public class DialogueManager : MonoBehaviour
 
     string SetPromptBasedOnCurrentCharacter()
     {
-        Debug.Log("Your name is " + CharacterManager.simCharIndex[OverworldManager.currentTalkID].m_name + ". Your personality is that of a " + CharacterManager.simCharIndex[OverworldManager.currentTalkID].m_Personality.ToString() + " on the crew of a slime pirate ship. \n You're currently feeling really " + CharacterManager.simCharIndex[OverworldManager.currentTalkID].m_Emotion.ToString());
         return "Your name is " + CharacterManager.simCharIndex[OverworldManager.currentTalkID].m_name + ". Your personality is that of a " + CharacterManager.simCharIndex[OverworldManager.currentTalkID].m_Personality.ToString() + " on the crew of a slime pirate ship. \n You're currently feeling really " + CharacterManager.simCharIndex[OverworldManager.currentTalkID].m_Emotion.ToString();
     }
 }
